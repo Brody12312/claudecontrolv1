@@ -1,0 +1,6 @@
+anthropic
+pyautogui
+pynput
+pillow
+mss
+pyinstaller
