@@ -23,7 +23,7 @@ Run `./build.sh`. Grant Accessibility and Screen Recording permission on first r
 ## Signing in
 On first start it asks you to either:
 1. **Paste an API key** from https://platform.claude.com/settings/keys (optionally saved for next time), or
-2. **Sign in with Claude** in your browser (a Claude Console account; needs Anthropic's `ant` CLI).
+2. **Sign in with Claude** in your browser (a Claude Console account). The Linux installer sets up the `ant` sign-in tool for you; on Windows the app offers to download it; on macOS run `brew install anthropics/tap/ant`.
 
 This uses the Claude API, which is billed separately from a claude.ai Pro/Max subscription.
 Each request costs money, and screenshots add up on long tasks.

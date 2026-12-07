@@ -203,9 +203,14 @@ def try_client(api_key=None):
         return None
 
 
+ANT_VERSION = "2.16.0"  # from https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+ANT_DIR = CONFIG_DIR / "bin"
+ANT_LOCAL = ANT_DIR / ("ant.exe" if os.name == "nt" else "ant")
+
+
 def find_ant():
     """Finds Anthropic's `ant` CLI (and not Apache Ant, which has the same name)."""
-    candidates = [shutil.which("ant"), str(Path.home() / "go" / "bin" / "ant"),
+    candidates = [str(ANT_LOCAL), shutil.which("ant"), str(Path.home() / "go" / "bin" / "ant"),
                   str(Path.home() / ".local" / "bin" / "ant")]
     for c in candidates:
         if c and os.path.exists(c):
@@ -218,8 +223,43 @@ def find_ant():
     return None
 
 
+def install_ant():
+    """Downloads Anthropic's official `ant` release into Claude Pilot's own folder (no sudo)."""
+    import platform, tarfile, urllib.request, zipfile
+    machine = platform.machine().lower()
+    arch = {"x86_64": "amd64", "amd64": "amd64", "aarch64": "arm64", "arm64": "arm64"}.get(machine)
+    if sys.platform.startswith("linux") and arch:
+        name = f"ant_{ANT_VERSION}_linux_{arch}.tar.gz"
+    elif os.name == "nt" and arch:
+        name = f"ant_{ANT_VERSION}_windows_{arch}.zip"
+    else:
+        return None
+    url = f"https://github.com/anthropics/anthropic-cli/releases/download/v{ANT_VERSION}/{name}"
+    print(f"  Downloading {url} ...")
+    try:
+        ANT_DIR.mkdir(parents=True, exist_ok=True)
+        data = urllib.request.urlopen(url, timeout=120).read()
+        member = ANT_LOCAL.name
+        if name.endswith(".zip"):
+            with zipfile.ZipFile(io.BytesIO(data)) as z:
+                ANT_LOCAL.write_bytes(z.read(member))
+        else:
+            with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as t:
+                ANT_LOCAL.write_bytes(t.extractfile(member).read())
+        os.chmod(ANT_LOCAL, 0o755)
+        print("  Installed the `ant` sign-in tool.")
+        return str(ANT_LOCAL)
+    except Exception as e:
+        print(f"  Couldn't install it automatically: {e}")
+        return None
+
+
 def browser_login():
     ant = find_ant()
+    if not ant and (sys.platform.startswith("linux") or os.name == "nt"):
+        print("\n  Browser sign-in needs Anthropic's small `ant` sign-in tool.")
+        if input("  Download and install it now? [Y/n] ").strip().lower() != "n":
+            ant = install_ant()
     if not ant:
         print("""
   Browser sign-in needs Anthropic's `ant` command-line tool, which isn't installed.

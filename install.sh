@@ -39,6 +39,18 @@ cp "$SRC_DIR/pilot.py" "$APP_DIR/pilot.py"
 "$APP_DIR/venv/bin/pip" install -q --upgrade pip setuptools wheel
 "$APP_DIR/venv/bin/pip" install -q anthropic pyautogui pynput pillow mss
 
+# --- Anthropic's `ant` sign-in tool (for "Sign in with Claude"), no sudo needed ---
+ANT_VERSION=2.16.0
+ANT_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/claude-pilot/bin"
+case $(uname -m) in x86_64) ANT_ARCH=amd64 ;; aarch64|arm64) ANT_ARCH=arm64 ;; *) ANT_ARCH="" ;; esac
+if [ -n "$ANT_ARCH" ] && [ ! -x "$ANT_DIR/ant" ] && command -v curl >/dev/null; then
+  mkdir -p "$ANT_DIR"
+  curl -fsSL "https://github.com/anthropics/anthropic-cli/releases/download/v${ANT_VERSION}/ant_${ANT_VERSION}_linux_${ANT_ARCH}.tar.gz" \
+    | tar -xz -C "$ANT_DIR" ant \
+    && echo "Installed the 'ant' sign-in tool." \
+    || echo "(Couldn't fetch the 'ant' sign-in tool now; the app will offer it later.)"
+fi
+
 # --- `claude-pilot` command ---
 cat > "$BIN_DIR/claude-pilot" <<LAUNCH
 #!/usr/bin/env bash
